@@ -5,37 +5,151 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compa Gatuno Publicador</title>
 <style>
-body{font-family:system-ui,Arial,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;line-height:1.6;color:#222;background:#fffaf0;text-align:center}
-h1{color:#e67e22}
-img{width:120px;border-radius:50%}
-button{background:#111;color:#fff;border:0;border-radius:10px;padding:14px 26px;font-size:18px;cursor:pointer}
-button:hover{background:#fe2c55}
-small{color:#777}
-a{color:#d35400}
+body{font-family:system-ui,Arial,sans-serif;max-width:720px;margin:30px auto;padding:0 20px;line-height:1.5;color:#222;background:#fffaf0}
+h1{color:#e67e22;text-align:center}.centro{text-align:center}.logo{width:110px;border-radius:50%;display:block;margin:0 auto}
+label{display:block;margin:12px 0 4px;font-weight:600}input[type=text],select,textarea{width:100%;padding:9px;font-size:15px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+button{background:#111;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:16px;cursor:pointer;margin:6px 6px 0 0}
+button.sec{background:#fff;color:#111;border:1px solid #111}button:disabled{opacity:.4;cursor:default}
+.caja{background:#fff;border:1px solid #eee;border-radius:12px;padding:16px;margin:16px 0}.fila{display:flex;align-items:center;gap:12px}
+.fila img{width:56px;height:56px;border-radius:50%}label.chk{font-weight:400;margin:4px 0}.chk input{margin-right:8px}small{color:#666}
+video{width:240px;border-radius:10px;background:#000}#res{white-space:pre-wrap;font-weight:600}.error{color:#c0392b}a{color:#d35400}
 </style>
 </head>
 <body>
-<img src="icono.png" alt="Compa Gatuno">
+<img class="logo" src="icono.png" alt="Compa Gatuno">
 <h1>Compa Gatuno Publicador</h1>
-<p>Herramienta privada para publicar los cuentos de Milo en la cuenta de TikTok <b>@compagatuno</b>.</p>
-<p><button id="conectar">Conectar con TikTok</button></p>
-<p><small>Al conectar, TikTok te pedirá permiso para ver tu nombre y foto de perfil y para subir y publicar videos en tu cuenta. Puedes quitar el permiso cuando quieras desde la configuración de TikTok.</small></p>
-<p><a href="terminos.html">Términos</a> · <a href="privacidad.html">Privacidad</a></p>
+<p class="centro">Herramienta privada para publicar los cuentos de Milo en la cuenta de TikTok <b>@compagatuno</b>.</p>
+
+<div id="cargando" class="caja centro">Cargando…</div>
+
+<div id="sinprograma" class="caja centro" hidden>
+  <p class="error">No encuentro el programa del publicador en esta computadora.</p>
+  <small>Enciende el programa "Compa Gatuno Publicador" y vuelve a cargar esta página.</small>
+</div>
+
+<div id="conectar" class="caja centro" hidden>
+  <p>Conecta tu cuenta de TikTok para poder publicar.</p>
+  <button id="btnConectar">Conectar con TikTok</button>
+  <p><small>TikTok te pedirá permiso para ver tu nombre y foto de perfil y para subir y publicar videos en tu cuenta. Puedes quitar el permiso cuando quieras desde la configuración de TikTok.</small></p>
+</div>
+
+<div id="app" hidden>
+  <div class="caja fila"><img id="avatar" alt=""><div>Publicando en la cuenta de TikTok:<br><b id="nombre"></b> <span id="usuario"></span><br><a href="#" id="salir"><small>Desconectar</small></a></div></div>
+  <p id="nopuede" class="error" hidden><b>TikTok dice que esta cuenta no puede publicar más por ahora. Intenta más tarde.</b></p>
+  <form id="f" class="caja" onsubmit="return false">
+    <label>Video</label><select name="video" id="video"></select>
+    <p><video id="vista" controls muted></video></p>
+    <small id="dur"></small>
+    <label>Título</label><textarea name="titulo" id="titulo" rows="3" maxlength="2200"></textarea>
+    <label>¿Quién puede ver este video?</label><select name="privacidad" id="privacidad"><option value="" selected disabled>Elige una opción</option></select>
+    <label>Permitir que los usuarios:</label>
+    <label class="chk"><input type="checkbox" name="com" id="com">Comenten</label>
+    <label class="chk"><input type="checkbox" name="duo" id="duo">Hagan dúo</label>
+    <label class="chk"><input type="checkbox" name="sti" id="sti">Hagan stitch</label>
+    <label>Divulgar contenido comercial</label>
+    <label class="chk"><input type="checkbox" id="comercial">Este video promociona una marca, producto o servicio</label>
+    <div id="comopc" style="display:none;margin-left:24px">
+      <label class="chk"><input type="checkbox" id="propia">Tu marca (te promocionas a ti mismo)</label>
+      <label class="chk"><input type="checkbox" id="pagada">Contenido de marca (pagado por un tercero)</label>
+      <small id="aviso"></small>
+    </div>
+    <p><small id="consent"></small></p>
+    <button type="button" id="pub">Publicar en TikTok</button><button type="button" class="sec" id="bor">Enviar a borradores de TikTok</button>
+    <p><small>Después de publicar, el video puede tardar unos minutos en aparecer en tu perfil.</small></p>
+    <p id="res"></p>
+  </form>
+</div>
+
+<p class="centro"><a href="terminos.html">Términos</a> · <a href="privacidad.html">Privacidad</a></p>
+
 <script>
-// La clave de cliente es pública. ?ck= permite usar la de la app de prueba (sandbox).
-const params = new URLSearchParams(location.search);
-const clientKey = params.get('ck') || 'awxdhzkokedp6bkp';
-document.getElementById('conectar').onclick = () => {
+// El programa del publicador corre en la computadora del creador y guarda ahí el permiso de TikTok.
+const LOCAL = 'http://localhost:8787';
+const REDIRECT = 'https://tomasgranados.github.io/compagatuno/callback.html';
+const $ = id => document.getElementById(id);
+const mostrar = id => ['cargando', 'sinprograma', 'conectar', 'app'].forEach(x => $(x).hidden = x !== id);
+const NOMBRES = { PUBLIC_TO_EVERYONE: 'Todos', MUTUAL_FOLLOW_FRIENDS: 'Amigos', FOLLOWER_OF_CREATOR: 'Seguidores', SELF_ONLY: 'Solo yo' };
+const MUSICA = 'Al publicar, aceptas la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Confirmación de uso de música</a> de TikTok.';
+const MARCA = 'Al publicar, aceptas la <a href="https://www.tiktok.com/legal/page/global/bc-policy/en" target="_blank">Política de contenido de marca</a> y la <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank">Confirmación de uso de música</a> de TikTok.';
+let maxSeg = 0, clientKey = '';
+
+async function local(ruta, datos) {
+  const r = await fetch(LOCAL + ruta, datos ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) } : {});
+  return r.json();
+}
+
+async function iniciar() {
+  let e;
+  try { e = await local('/api/estado'); } catch { return mostrar('sinprograma'); }
+  if (e.error) { $('conectar').querySelector('p').textContent = e.error; }
+  clientKey = e.client_key || '';
+  if (!e.conectado) return mostrar('conectar');
+  const c = e.creador, u = e.usuario;
+  $('avatar').src = c.creator_avatar_url || u.avatar_url;
+  $('nombre').textContent = c.creator_nickname || u.display_name;
+  $('usuario').textContent = c.creator_username ? '(@' + c.creator_username + ')' : '';
+  $('nopuede').hidden = c.can_post !== false;
+  maxSeg = Number(c.max_video_post_duration_sec) || 0;
+  $('video').innerHTML = '';
+  e.videos.forEach(v => $('video').add(new Option(v, v)));
+  (c.privacy_level_options || []).forEach(o => $('privacidad').add(new Option(NOMBRES[o] || o, o)));
+  $('com').disabled = !!c.comment_disabled; $('duo').disabled = !!c.duet_disabled; $('sti').disabled = !!c.stitch_disabled;
+  cargarVideo(); revisar(); mostrar('app');
+}
+
+function cargarVideo() {
+  const v = $('video').value; if (!v) return;
+  $('vista').src = LOCAL + '/video/' + encodeURIComponent(v);
+  $('titulo').value = v.replace(/\.[^.]+$/, '').replace(/^\d+-/, '').replace(/-/g, ' ');
+}
+$('vista').onloadedmetadata = () => {
+  const d = Math.round($('vista').duration);
+  $('dur').textContent = 'Duración: ' + d + ' s' + (maxSeg && d > maxSeg ? ' — más largo de lo que TikTok permite para esta cuenta (' + maxSeg + ' s)' : '');
+};
+$('video').onchange = cargarVideo;
+
+function revisar() {
+  const c = $('comercial').checked, p = $('pagada').checked, o = $('propia').checked, priv = $('privacidad');
+  $('comopc').style.display = c ? 'block' : 'none';
+  [...priv.options].forEach(op => { if (op.value === 'SELF_ONLY') { op.disabled = c && p; op.title = c && p ? 'El contenido de marca no puede ser privado' : ''; } });
+  if (c && p && priv.value === 'SELF_ONLY') priv.value = '';
+  $('aviso').textContent = c && !p && !o ? 'Elige al menos una opción.' : '';
+  $('consent').innerHTML = c && p ? MARCA : MUSICA;
+  $('pub').disabled = !priv.value || (c && !p && !o);
+}
+['comercial', 'pagada', 'propia', 'privacidad'].forEach(i => $(i).onchange = revisar);
+
+async function enviar(modo) {
+  const datos = {
+    video: $('video').value, modo, titulo: $('titulo').value, privacidad: $('privacidad').value,
+    sin_comentarios: !$('com').checked, sin_duo: !$('duo').checked, sin_stitch: !$('sti').checked,
+    marca_propia: $('comercial').checked && $('propia').checked, marca_pagada: $('comercial').checked && $('pagada').checked,
+  };
+  $('pub').disabled = $('bor').disabled = true;
+  $('res').className = ''; $('res').textContent = 'Subiendo… no cierres esta página.';
+  let r;
+  try { r = await local('/api/publicar', datos); } catch { r = { error: 'Se perdió la conexión con el programa del publicador.' }; }
+  if (r.error) { $('res').className = 'error'; $('res').textContent = 'Error: ' + r.error; }
+  else $('res').textContent = (r.status === 'PUBLISH_COMPLETE' ? '¡Publicado! ✅' : r.status === 'SEND_TO_USER_INBOX' ? 'Enviado a tus borradores de TikTok ✅ Ábrelo en la app de TikTok para terminar de publicarlo.' : 'Estado: ' + r.status) + '\n(id ' + r.publish_id + ')';
+  $('bor').disabled = false; revisar();
+}
+$('pub').onclick = () => enviar('publicar');
+$('bor').onclick = () => enviar('borrador');
+
+$('btnConectar').onclick = () => {
   const state = crypto.randomUUID();
   sessionStorage.setItem('tt_state', state);
   const u = new URL('https://www.tiktok.com/v2/auth/authorize/');
-  u.searchParams.set('client_key', clientKey);
+  u.searchParams.set('client_key', clientKey || 'awxdhzkokedp6bkp');
   u.searchParams.set('scope', 'user.info.basic,video.upload,video.publish');
   u.searchParams.set('response_type', 'code');
-  u.searchParams.set('redirect_uri', 'https://tomasgranados.github.io/compagatuno/callback.html');
+  u.searchParams.set('redirect_uri', REDIRECT);
   u.searchParams.set('state', state);
   location.href = u.toString();
 };
+$('salir').onclick = async ev => { ev.preventDefault(); await local('/api/desconectar', {}); location.reload(); };
+
+iniciar();
 </script>
 </body>
 </html>

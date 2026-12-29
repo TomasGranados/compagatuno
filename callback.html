@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Compa Gatuno Publicador</title>
-<style>body{font-family:system-ui,Arial,sans-serif;max-width:640px;margin:60px auto;padding:0 20px;text-align:center;background:#fffaf0;color:#222}h1{color:#e67e22}</style>
+<style>body{font-family:system-ui,Arial,sans-serif;max-width:640px;margin:60px auto;padding:0 20px;text-align:center;background:#fffaf0;color:#222}h1{color:#e67e22}a{color:#d35400}</style>
 </head>
 <body>
 <h1>Compa Gatuno Publicador</h1>
@@ -13,16 +13,21 @@
 const p = new URLSearchParams(location.search);
 const msg = document.getElementById('msg');
 const esperado = sessionStorage.getItem('tt_state');
-if (p.get('error')) {
-  msg.textContent = 'TikTok no dio permiso: ' + (p.get('error_description') || p.get('error'));
-} else if (!p.get('code') || !esperado || p.get('state') !== esperado) {
-  msg.textContent = 'La conexión no es válida. Vuelve a intentarlo desde la página de inicio.';
-} else {
+const volver = ' <a href="publicar.html">Volver</a>';
+(async () => {
+  if (p.get('error')) { msg.innerHTML = 'TikTok no dio permiso.' + volver; return; }
+  if (!p.get('code') || !esperado || p.get('state') !== esperado) { msg.innerHTML = 'La conexión no es válida. Vuelve a intentarlo.' + volver; return; }
   sessionStorage.removeItem('tt_state');
-  // El código solo se entrega al programa del creador, que corre en su propia computadora.
-  msg.textContent = '¡Listo! Abriendo el publicador en tu computadora…';
-  location.replace('http://localhost:8787/callback?code=' + encodeURIComponent(p.get('code')));
-}
+  try {
+    // El código se entrega solo al programa del creador, que corre en su propia computadora.
+    const r = await fetch('http://localhost:8787/api/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: p.get('code') }) }).then(r => r.json());
+    if (r.error) throw new Error(r.error);
+    msg.textContent = '¡Cuenta conectada! ✅';
+    location.replace('publicar.html');
+  } catch (e) {
+    msg.innerHTML = 'No se pudo terminar la conexión: ' + String(e.message).replace(/</g, '&lt;') + volver;
+  }
+})();
 </script>
 </body>
 </html>
