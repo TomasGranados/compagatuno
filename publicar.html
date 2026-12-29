@@ -136,11 +136,13 @@ async function enviar(modo) {
 $('pub').onclick = () => enviar('publicar');
 $('bor').onclick = () => enviar('borrador');
 
-$('btnConectar').onclick = () => {
+$('btnConectar').onclick = async () => {
+  try { clientKey = (await local('/api/estado')).client_key || clientKey; } catch {}
+  if (!clientKey) { alert('No encuentro el programa del publicador. Vuelve a cargar la página.'); return; }
   const state = crypto.randomUUID();
   sessionStorage.setItem('tt_state', state);
   const u = new URL('https://www.tiktok.com/v2/auth/authorize/');
-  u.searchParams.set('client_key', clientKey || 'awxdhzkokedp6bkp');
+  u.searchParams.set('client_key', clientKey);
   u.searchParams.set('scope', 'user.info.basic,video.upload,video.publish');
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('redirect_uri', REDIRECT);
